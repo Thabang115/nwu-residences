@@ -77,30 +77,41 @@ st.markdown("""
     .stButton>button {
         background-color: #4B0082;
         color: white;
-        border-radius: 10px;
+        border-radius: 8px;
         font-weight: bold;
         padding: 8px 16px;
     }
     .stButton>button:hover {
         background-color: #9370DB;
-        color: #fff;
     }
     .residence-card {
-        background-color: #fff;
-        border: 1px solid #ddd;
+        background-color: white;
         border-radius: 12px;
+        box-shadow: 0 2px 12px rgba(0,0,0,0.08);
         padding: 16px;
-        margin-bottom: 20px;
-        box-shadow: 2px 2px 10px rgba(0,0,0,0.1);
+        margin-bottom: 18px;
+        border-left: 6px solid #FFD700; /* gold accent */
+        transition: transform 0.2s ease;
+    }
+    .residence-card:hover {
+        transform: scale(1.01);
+    }
+    .expander-content {
+        background-color: #fefeff;
+        border-radius: 10px;
+        padding: 10px;
+    }
+    hr {
+        border: 1px solid #4B0082;
     }
     </style>
 """, unsafe_allow_html=True)
 
 # --- HEADER ---
 st.markdown("<h1 style='text-align:center;'>🏠 NWU Off-Campus Residences</h1>", unsafe_allow_html=True)
-st.markdown("<hr style='border: 1px solid #4B0082;'>", unsafe_allow_html=True)
+st.markdown("<hr>", unsafe_allow_html=True)
 
-# --- SIDEBAR NAVIGATION ---
+# --- SIDEBAR ---
 menu = st.sidebar.radio("Navigation", ["🏡 Student View", "🔐 Admin View"])
 
 # ===========================
@@ -113,48 +124,50 @@ if menu == "🏡 Student View":
     else:
         for _, row in listings.iterrows():
             st.markdown(f"<div class='residence-card'><h3>🏘 {row['title']}</h3>", unsafe_allow_html=True)
-
-            # Display multiple images
-            images = get_images(row['id'])
-            if images:
-                cols = st.columns(len(images))
-                for i, path in enumerate(images):
-                    with cols[i]:
-                        if os.path.exists(path):
-                            st.image(path, width=220)
-                        else:
-                            st.image("https://via.placeholder.com/220x180.png?text=No+Image")
-            else:
-                st.image("https://via.placeholder.com/300x200.png?text=No+Images")
-
             st.markdown(f"""
             *📍 Address:* {row['address']}  
             *💰 Price:* R{row['price_per_month']}/month  
             *🛏 Bedrooms:* {row['bedrooms']}  
-            *📧 Contact:* {row['contact']}  
-            *📝 Description:* {row['description']}
+            *📞 Contact:* {row['contact']}
             """)
 
-            # Application form
-            with st.expander("📩 Apply for this residence"):
+            with st.expander("🔽 View Details & Gallery"):
+                st.markdown(f"<div class='expander-content'>", unsafe_allow_html=True)
+                st.write(row["description"])
+
+                # Image gallery
+                images = get_images(row['id'])
+                if images:
+                    cols = st.columns(min(4, len(images)))
+                    for i, img_path in enumerate(images):
+                        with cols[i % 4]:
+                            if os.path.exists(img_path):
+                                st.image(img_path, use_container_width=True)
+                            else:
+                                st.image("https://via.placeholder.com/300x200.png?text=No+Image")
+                else:
+                    st.image("https://via.placeholder.com/300x200.png?text=No+Images")
+
+                st.markdown("---")
+                st.subheader("📩 Apply Now")
                 name = st.text_input("Full Name", key=f"name_{row['id']}")
-                student_number = st.text_input("Student Number", key=f"student_number_{row['id']}")
+                student_number = st.text_input("Student Number", key=f"studnum_{row['id']}")
                 email = st.text_input("Email", key=f"email_{row['id']}")
                 phone = st.text_input("Phone", key=f"phone_{row['id']}")
                 message = st.text_area("Message", key=f"msg_{row['id']}")
                 if st.button("Submit Application", key=f"apply_{row['id']}"):
                     insert_application(row['id'], name, student_number, email, phone, message)
-                    st.success("✅ Application submitted!")
+                    st.success("✅ Application submitted successfully!")
 
-            # Rating section
-            with st.expander("⭐ Rate this residence"):
+                st.markdown("---")
+                st.subheader("⭐ Rate this Residence")
                 student_name = st.text_input("Your Name", key=f"rname_{row['id']}")
                 score = st.slider("Rating (1–5)", 1, 5, 3, key=f"rscore_{row['id']}")
                 comment = st.text_area("Comment", key=f"rcomment_{row['id']}")
                 if st.button("Submit Rating", key=f"rate_{row['id']}"):
                     add_rating(row['id'], student_name, score, comment)
                     st.success("🎉 Thank you for your feedback!")
-
+                st.markdown("</div>", unsafe_allow_html=True)
             st.markdown("</div>", unsafe_allow_html=True)
 
 # ===========================
@@ -174,7 +187,7 @@ else:
         bedrooms = st.number_input("Number of Bedrooms", min_value=1, step=1)
         contact = st.text_input("Contact Email/Phone")
 
-        uploaded_files = st.file_uploader("Upload Residence Images (you can select multiple)", accept_multiple_files=True, type=["jpg", "jpeg", "png"])
+        uploaded_files = st.file_uploader("Upload Residence Images (multiple allowed)", accept_multiple_files=True, type=["jpg", "jpeg", "png"])
         
         if st.button("Add Residence"):
             if title and address:
