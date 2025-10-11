@@ -6,6 +6,8 @@ DB = Path("residences.db")
 def init_db():
     conn = sqlite3.connect(DB)
     c = conn.cursor()
+
+    # Residences
     c.execute("""
     CREATE TABLE IF NOT EXISTS listings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -14,9 +16,11 @@ def init_db():
         description TEXT,
         price_per_month REAL,
         bedrooms INTEGER,
-        contact TEXT,
-        image_path TEXT
-    )""")
+        contact TEXT
+    )
+    """)
+
+    # Applications
     c.execute("""
     CREATE TABLE IF NOT EXISTS applications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -28,7 +32,10 @@ def init_db():
         message TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (listing_id) REFERENCES listings(id)
-    )""")
+    )
+    """)
+
+    # Ratings
     c.execute("""
     CREATE TABLE IF NOT EXISTS ratings (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -38,20 +45,22 @@ def init_db():
         comment TEXT,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (listing_id) REFERENCES listings(id)
-    )""")
+    )
+    """)
+
+    # Images (new table)
+    c.execute("""
+    CREATE TABLE IF NOT EXISTS images (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        listing_id INTEGER,
+        file_path TEXT,
+        FOREIGN KEY (listing_id) REFERENCES listings(id)
+    )
+    """)
+
     conn.commit()
-    # Seed initial residence
-    c.execute("SELECT count(*) FROM listings")
-    if c.fetchone()[0] == 0:
-        c.execute("""INSERT INTO listings (title,address,description,price_per_month,bedrooms,contact,image_path)
-        VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        ("Parkview Student Flat",
-         "13 Park Rd, Potchefstroom",
-         "Furnished 2-bed flat 5 min from campus. Shared kitchen, Wi-Fi available.",
-         3200.0, 2, "owner@example.com", "images/parkview.jpg"))
-        conn.commit()
+    print("✅ Database initialized successfully (with multi-image support).")
     conn.close()
-    print("✅ Database created successfully: residences.db")
 
 if __name__ == "__main__":
     init_db()
